@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Drag and Drop Interface</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+    .draggable {
+      cursor: grab;
+      background-color: #e6f4ea;
+      border: 1px solid #a8d5ba;
+    }
+    .dropzone {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      background-color: #f0f0f0;
+      border: none;
+    }
+    .item {
+      position: absolute;
+      cursor: grab;
+      border: 1px solid #a8d5ba;
+      background-color: #e6f4ea;
+    }
+    .sidebar-item {
+      background-color: #fff;
+      border: 1px solid #ccc;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      border-radius: 8px;
+      transition: background-color 0.3s;
+    }
+    .sidebar-item:hover {
+      background-color: #f8fafc;
+    }
+    .sidebar-image {
+      width: 40px;
+      height: 40px;
+      margin-right: 10px;
+    }
+    .summary {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+    .summary button {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .add-to-cart {
+      background-color: #000;
+      color: #fff;
+      margin-right: 10px;
+    }
+    .save {
+      background-color: #ccc;
+      color: #333;
+    }
+    .popup {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      visibility: hidden;
+    }
+    .popup-content {
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    }
+    .popup-content h2 {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+    .popup-content p {
+      margin-bottom: 20px;
+    }
+    .popup-content button {
+      margin: 5px;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .login {
+      background-color: #000;
+      color: #fff;
+    }
+    .create-account {
+      background-color: #ccc;
+      color: #333;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 h-full">
+  <div class="flex h-full">
+    <!-- Dropzone with Background Image -->
+    <div class="w-3/4 h-full">
+      <div id="dropzone" class="dropzone rounded-lg" style="background-image: url('https://ontwerpbureauluijendijk.nl/wp-content/uploads/2022/06/tuinontwerp-Luijendijk.jpg');">
+        <p class="text-gray-500 text-center pt-20">Sleep een item naar dit gebied om het te plaatsen</p>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="w-1/4 p-4 bg-white shadow-lg h-full overflow-auto">
+      <h2 class="text-xl font-bold mb-4 text-gray-700">Items</h2>
+      <div id="itemList">
+        <div class="sidebar-item draggable" draggable="true" data-item="1">
+          <img src="https://www.tebi.nl/resize/fusion_22_rvs-2_10657513213314.png/0/1100/True/fusion-22-rvs-ww-12v-025w-o22mm.png" alt="Fusion 22" class="sidebar-image">
+          Fusion 22
+        </div>
+        <div class="sidebar-item draggable" draggable="true" data-item="2">
+          <img src="https://cdn.myonlinestore.eu/93d98557-6be1-11e9-a722-44a8421b9960/image/cache/full/6565927a27901241f86960983a4bee174f9fea81.jpg?20240930142345" alt="Nero" class="sidebar-image">
+          Nero
+        </div>
+        <div class="sidebar-item draggable" draggable="true" data-item="3">
+          <img src="https://www.spaansen.nl/content/extraimages/40000170/10104000%20-%201_Integrated%20Hyve%20RVS%20%C3%9822mm%200,2W%20Warm%20White.jpg?background=fff" alt="Hyve 22" class="sidebar-image">
+          Hyve 22
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="summary" class="summary">
+    <h3 class="font-bold text-lg mb-2">Samenvatting</h3>
+    <ul id="summaryList" class="mb-4"></ul>
+    <button class="add-to-cart">Zet in winkelwagen</button>
+    <button class="save" onclick="showPopup()">Opslaan</button>
+  </div>
+
+  <div id="popup" class="popup">
+    <div class="popup-content">
+      <h2>Wat leuk dat je je ontwerp op wil slaan</h2>
+      <p>Wist je dat als je dit opslaat, je direct op de hoogte wordt gehouden van prijswijzigingen en voorraad.</p>
+      <button class="login" onclick="hidePopup()">Inloggen</button>
+      <button class="create-account" onclick="hidePopup()">Maak account aan</button>
+    </div>
+  </div>
+
+  <script>
+    const items = document.querySelectorAll('.draggable');
+    const dropzone = document.getElementById('dropzone');
+    const summaryList = document.getElementById('summaryList');
+    const summary = {};
+    const popup = document.getElementById('popup');
+
+    items.forEach(item => {
+      item.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', e.target.dataset.item);
+      });
+    });
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const itemId = e.dataTransfer.getData('text/plain');
+      const draggedItem = document.querySelector(`[data-item='${itemId}']`);
+      
+      // Clone the dragged item and append it to the dropzone
+      const newItem = draggedItem.cloneNode(true);
+      newItem.classList.add('item');
+      newItem.style.left = `${e.offsetX}px`;
+      newItem.style.top = `${e.offsetY}px`;
+      newItem.setAttribute('draggable', 'true');
+      newItem.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', newItem.dataset.item);
+      });
+      newItem.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const onMouseMove = (moveEvent) => {
+          newItem.style.left = `${moveEvent.offsetX}px`;
+          newItem.style.top = `${moveEvent.offsetY}px`;
+        };
+        dropzone.addEventListener('mousemove', onMouseMove);
+        dropzone.addEventListener('mouseup', () => {
+          dropzone.removeEventListener('mousemove', onMouseMove);
+        }, { once: true });
+      });
+      dropzone.appendChild(newItem);
+
+      // Update the summary
+      const itemName = draggedItem.textContent.trim();
+      if (summary[itemName]) {
+        summary[itemName]++;
+      } else {
+        summary[itemName] = 1;
+      }
+      updateSummary();
+    });
+
+    function updateSummary() {
+      summaryList.innerHTML = '';
+      for (const [itemName, count] of Object.entries(summary)) {
+        const li = document.createElement('li');
+        li.textContent = `${itemName} x${count}`;
+        summaryList.appendChild(li);
+      }
+    }
+
+    function showPopup() {
+      popup.style.visibility = 'visible';
+    }
+
+    function hidePopup() {
+      popup.style.visibility = 'hidden';
+    }
+  </script>
+</body>
+</html>
